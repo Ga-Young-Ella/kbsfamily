@@ -38,7 +38,10 @@
 
   /* 헤더 */
   header{position:sticky;top:0;z-index:30;background:rgba(244,241,236,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);}
-  .head-row{display:flex;align-items:center;justify-content:flex-end;padding:13px 16px 9px;}
+  .head-row{display:flex;align-items:center;justify-content:space-between;padding:13px 16px 9px;}
+  .today-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-family:inherit;font-weight:700;font-size:13px;padding:7px 14px;border-radius:999px;cursor:pointer;}
+  .today-btn:active{background:var(--surface-2);}
+  .today-btn .td-dot{width:6px;height:6px;border-radius:50%;background:var(--ink);}
   .toggle{display:inline-flex;background:var(--surface-2);border:1px solid var(--line-strong);border-radius:999px;padding:3px;}
   .toggle button{border:0;background:transparent;color:var(--muted);font-family:inherit;font-weight:700;font-size:13px;padding:7px 15px;border-radius:999px;cursor:pointer;transition:.15s;}
   .toggle button.active{background:var(--ink);color:#fff;}
@@ -166,6 +169,7 @@
 <div class="app">
   <header>
     <div class="head-row">
+      <button class="today-btn" onclick="goToday()"><span class="td-dot"></span>오늘</button>
       <div class="toggle">
         <button id="tab-month" class="active" onclick="setView('month')">월간</button>
         <button id="tab-week" onclick="setView('week')">주간</button>
@@ -277,7 +281,8 @@ function mondayOf(d){const x=new Date(d);const k=(x.getDay()+6)%7;x.setDate(x.ge
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
 function diffDays(a,b){return Math.round((parse(b)-parse(a))/86400000);}
 
-const MIN_MONTH=startOfMonth(new Date()), MAX_MONTH=addMonths(MIN_MONTH,2);
+/* 표시 범위: 현재 포함 6개월 (현재 + 다음 5달) 롤링 */
+const MIN_MONTH=startOfMonth(new Date()), MAX_MONTH=addMonths(MIN_MONTH,5);
 const MIN_WEEK=mondayOf(MIN_MONTH), MAX_WEEK=mondayOf(endOfMonth(MAX_MONTH));
 cursor=startOfMonth(new Date()); weekStart=mondayOf(new Date());
 
@@ -526,8 +531,28 @@ function seed(){
     {id:'s4',start:fmt(addDays(t,3)),end:fmt(addDays(t,3)),title:'수현 레슨🎾',person:'수현',memo:'',createdAt:4},
   ];
 }
+function goToday(){
+  if(view==='month')cursor=startOfMonth(new Date());
+  else weekStart=mondayOf(new Date());
+  render();
+}
+function setupSwipe(){
+  const el=document.getElementById('view');
+  let sx=0,sy=0,track=false,ignore=false;
+  el.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1){track=false;return;}
+    const t=e.touches[0];sx=t.clientX;sy=t.clientY;track=true;
+    ignore=!!(e.target.closest&&e.target.closest('.name-chip,input,textarea,button'));
+  },{passive:true});
+  el.addEventListener('touchend',e=>{
+    if(!track||ignore){track=false;return;}
+    track=false;
+    const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy;
+    if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) navPeriod(dx<0?1:-1);
+  },{passive:true});
+}
 function boot(){
-  buildKeypad();renderPinDots();
+  buildKeypad();renderPinDots();setupSwipe();
   if(unlocked())showApp();
   cloud=initCloud();
   document.getElementById('cloud-badge').textContent = cloud?'☁️ 실시간 동기화 켜짐':'💾 임시(이 기기) 저장';
