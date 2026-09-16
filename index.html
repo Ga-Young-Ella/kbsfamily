@@ -246,6 +246,7 @@ const PEOPLE=[{key:'공통',label:'공통'},{key:'범수',label:'범수'},{key:'
 const DINNER_PEOPLE=PEOPLE.filter(p=>p.key!=='공통');
 const colorVar=k=>`var(--c-${k})`;
 const WD=['월','화','수','목','금','토','일'];
+const WD_SUN=['일','월','화','수','목','금','토']; // 월간 헤더(일요일 시작)
 
 /* ===== 공휴일(미리 보관, 2026·2027) ===== */
 const HOLIDAYS={
@@ -278,6 +279,7 @@ function endOfMonth(d){return new Date(d.getFullYear(),d.getMonth()+1,0);}
 function addMonths(d,n){return new Date(d.getFullYear(),d.getMonth()+n,1);}
 function sameMonth(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth();}
 function mondayOf(d){const x=new Date(d);const k=(x.getDay()+6)%7;x.setDate(x.getDate()-k);x.setHours(0,0,0,0);return x;}
+function sundayOf(d){const x=new Date(d);x.setDate(x.getDate()-x.getDay());x.setHours(0,0,0,0);return x;}
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
 function diffDays(a,b){return Math.round((parse(b)-parse(a))/86400000);}
 
@@ -344,7 +346,7 @@ function renderMonth(){
   document.getElementById('period-title').innerHTML=`${cursor.getFullYear()}년 ${cursor.getMonth()+1}월`;
   document.getElementById('prev').disabled=addMonths(cursor,-1)<MIN_MONTH;
   document.getElementById('next').disabled=addMonths(cursor,1)>MAX_MONTH;
-  const gridStart=mondayOf(startOfMonth(cursor)), todayS=todayStr(), CAP=3;
+  const gridStart=sundayOf(startOfMonth(cursor)), todayS=todayStr(), CAP=3;
   let weeksHtml='';
   for(let w=0;w<6;w++){
     const wkStart=addDays(gridStart,w*7);
@@ -394,7 +396,7 @@ function renderMonth(){
     }).join('');
     weeksHtml+=`<div class="week"><div class="wdaynums">${numsHtml}</div><div class="week-bars">${barsHtml}${dotsHtml}</div></div>`;
   }
-  document.getElementById('view').innerHTML=`<div class="month"><div class="cal"><div class="wd-head">${WD.map((x,i)=>`<span class="${i===5?'sat':i===6?'sun':''}">${x}</span>`).join('')}</div>${weeksHtml}</div>${todayPanelHtml()}</div>`;
+  document.getElementById('view').innerHTML=`<div class="month"><div class="cal"><div class="wd-head">${WD_SUN.map((x,i)=>`<span class="${i===0?'sun':i===6?'sat':''}">${x}</span>`).join('')}</div>${weeksHtml}</div>${todayPanelHtml()}</div>`;
 }
 function todayPanelHtml(){
   const ds=todayStr(), d=parse(ds), hol=holidayName(ds), bday=birthdayOf(ds), evs=eventsOn(ds);
